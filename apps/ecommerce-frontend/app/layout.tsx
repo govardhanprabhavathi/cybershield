@@ -34,10 +34,19 @@ export default function RootLayout({
               <span>•</span>
               <span className="text-emerald-700 font-medium">0% False Positives</span>
             </div>
-            <div className="flex items-center gap-4 text-[#8C877E]">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[#8C877E]">
               <span>Sub-2ms Deterministic Gate</span>
               <span>•</span>
               <span>Bayesian Multi-Plane Verification</span>
+              <span>•</span>
+              <a
+                href="https://www.pixcross.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-medium text-[#141414] underline-offset-4 hover:underline"
+              >
+                Made by Pixcross
+              </a>
             </div>
           </div>
         </footer>

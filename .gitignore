@@ -74,3 +74,5 @@ logs/
 
 # Docker
 docker-data/
+
+.vercel
