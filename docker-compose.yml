@@ -80,6 +80,8 @@ services:
       - REDIS_PORT=6379
       - REDIS_USE_FAKEREDIS_FALLBACK=false
     depends_on:
+      postgres:
+        condition: service_healthy
       redis:
         condition: service_healthy
     networks:

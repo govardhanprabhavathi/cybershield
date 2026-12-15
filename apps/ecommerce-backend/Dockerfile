@@ -12,15 +12,22 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 COPY --from=ghcr.io/astral-sh/uv:latest /uv /bin/uv
 
 # Copy dependency specifications
-COPY apps/ecommerce-backend/pyproject.toml .
+COPY pyproject.toml .
 
 # Install dependencies using uv
 RUN uv pip install --system -r <(uv pip compile pyproject.toml)
 
-# Copy application source code
+# Copy backend app and shared CyberShield domain packages
 COPY apps/ecommerce-backend/app ./app
+COPY agents ./agents
+COPY security ./security
+COPY services ./services
+COPY telemetry ./telemetry
+COPY simulators ./simulators
+COPY experiments ./experiments
 
 ENV PYTHONUNBUFFERED=1
+ENV PYTHONPATH=/app
 EXPOSE 8000
 
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

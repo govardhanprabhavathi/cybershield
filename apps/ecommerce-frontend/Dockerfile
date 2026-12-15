@@ -2,11 +2,14 @@ FROM node:20-alpine AS builder
 
 WORKDIR /app
 
-COPY apps/ecommerce-frontend/package.json ./
-RUN npm install
+ARG NEXT_PUBLIC_API_URL=http://localhost:8000
+ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
+
+COPY apps/ecommerce-frontend/package.json apps/ecommerce-frontend/package-lock.json* ./
+RUN npm ci || npm install
 
 COPY apps/ecommerce-frontend/ ./
-RUN npm run build || true
+RUN npm run build
 
 FROM node:20-alpine AS runner
 WORKDIR /app

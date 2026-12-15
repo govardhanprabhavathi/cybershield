@@ -131,3 +131,15 @@ async def test_telemetry_latency_overhead(async_client: AsyncClient):
     avg_duration = sum(durations) / len(durations)
     # Even in test suite with SQLite and fakeredis, average duration should be well under 50ms
     assert avg_duration < 50.0
+
+
+@pytest.mark.asyncio
+async def test_telemetry_dashboard_summary_endpoint(async_client: AsyncClient):
+    await async_client.get("/api/v1/products")
+    res = await async_client.get("/telemetry/v1/summary")
+    assert res.status_code == 200
+    summary = res.json()
+    assert summary["total_requests"] >= 1
+    assert "blocked_attacks" in summary
+    assert "active_quarantines" in summary
+    assert "stream_health" in summary

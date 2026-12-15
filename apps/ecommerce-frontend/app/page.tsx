@@ -44,18 +44,21 @@ export default function SecurityCommandCenter() {
   const [dossiers, setDossiers] = useState<TriangulatedDossier[]>([]);
   const [proposals, setProposals] = useState<RemediationProposal[]>([]);
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
+  const [backendOnline, setBackendOnline] = useState<boolean | null>(null);
   const [quickNotification, setQuickNotification] = useState<string | null>(null);
 
   const loadData = async () => {
     setIsRefreshing(true);
     try {
-      const [s, inc, sess, dos, rem] = await Promise.all([
+      const [health, s, inc, sess, dos, rem] = await Promise.all([
+        api.checkBackendHealth(),
         api.getTelemetryStats(),
         api.getIncidents(),
         api.getSessions(),
         api.getDossiers(),
         api.getRemediationProposals(),
       ]);
+      setBackendOnline(health.online);
       setStats(s);
       setIncidents(inc);
       setSessions(sess);
@@ -155,9 +158,13 @@ export default function SecurityCommandCenter() {
             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
             <span>Autonomous Multi-Agent Defense Engine</span>
           </div>
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#FAF8F5] border border-[#E0DACF] text-xs font-mono text-[#444]">
+          <div className="inline-flex flex-wrap items-center justify-center gap-2 px-3 py-1 rounded-full bg-[#FAF8F5] border border-[#E0DACF] text-xs font-mono text-[#444]">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
             <span>Connected Target: <strong className="text-black">Andhra Treats (www.andhratreats.com)</strong></span>
+            <span>•</span>
+            <span className={backendOnline ? "text-emerald-700 font-semibold" : "text-[#666]"}>
+              {backendOnline === null ? "Checking Backend..." : backendOnline ? "FastAPI Live" : "Offline Demo Mode"}
+            </span>
           </div>
         </div>
 

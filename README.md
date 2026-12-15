@@ -40,8 +40,8 @@ CyberShield solves both issues by splitting security into **two separate planes*
 - 🤖 **12-Agent End-to-End Lifecycle:** Covers `Discover -> Analyze -> Validate -> Detect -> Contain -> Repair -> Verify` across static analysis, dynamic API fuzzing, runtime stream detection, correlation, patching, and workflow orchestration.
 - 🎯 **3-Pillar Bayesian Evidence Triangulation:** Fuses **SAST** (static AST), **DAST** (dynamic HTTP probes), and **Runtime** (telemetry incidents) using $P(V) = 1.0 - \prod (1.0 - c_k)$ to eliminate single-pillar false positives.
 - 🔧 **Deterministic AST Auto-Patching & Sandbox Verification:** Synthesizes minimal unified diffs for **SQL Injection (`CWE-89`)**, **BOLA/IDOR (`CWE-284`)**, **Business Flow Abuse (`CWE-840`)**, and **Hardcoded Secrets (`CWE-798`)**, then checks syntax, safety rules, non-regression, and exploit replay before applying—with one-click rollback.
-- 🚦 **Finite State Machine Orchestrator:** Governs incident workflows (`INGESTED` -> `CONTAINING` -> `TRIANGULATING` -> `DRAFTING_PATCH` -> `VERIFYING_PATCH` -> `AWAITING_APPROVAL` / `AUTO_DEPLOYING` -> `RESOLVED`), supporting both **Fully Autonomous** and **Human-in-the-Loop (HITL)** modes with immutable audit logs and automated Root Cause Analysis (RCA).
-- 🖥️ **Next.js 15 Command Center UI:** Interactive visual workflow canvas, live incident feed, session risk matrix, evidence triangulation view, remediation patch workbench, and traffic simulator (with built-in offline demo fallback data).
+- 🚦 **Finite State Machine Orchestrator:** Governs incident workflows (`INGESTED` -> `CONTAINING` -> `TRIANGULATING` -> `DRAFTING_PATCH` -> `VERIFYING_PATCH` -> `AWAITING_APPROVAL` / `AUTO_DEPLOYING` -> `RESOLVED`), supporting both **Fully Autonomous** and **Human-in-the-Loop (HITL)** modes with immutable audit logs, deterministic Root Cause Analysis (RCA), and optional asynchronous Gemini LLM RCA enrichment (`security/orchestrator/llm_reasoner.py`).
+- 🖥️ **Next.js 15 Command Center UI:** Interactive visual workflow canvas, live incident feed, session risk matrix, evidence triangulation view, remediation patch workbench, and traffic simulator wired to live FastAPI endpoints with graceful offline demo fallback (`apps/ecommerce-frontend/lib/api.ts`).
 - 📊 **Reproducible Research & Viva Showcase Suite:** CLI runners (`experiments.cli` and `experiments.scenarios.viva_showcase`) that generate JSON metrics, Markdown reports, and LaTeX tables comparing CyberShield against baseline defenses.
 
 ---
@@ -161,14 +161,15 @@ cybershield/
 │   │   │   ├── schemas/            # Pydantic request/response DTOs
 │   │   │   ├── services/           # Business logic with controlled research vulnerability toggles
 │   │   │   ├── main.py             # FastAPI app entrypoint, lifespan seeding, CORS, telemetry middleware
-│   │   │   └── seed.py             # Auto-seeds demo users, 10 security hardware products, and sample orders
-│   │   ├── tests/                  # 24 pytest modules (99 tests covering unit, integration, runtime, concurrency, and viva showcase)
-│   │   ├── Dockerfile              # Backend container image
+│   │   │   ├── seed.py             # Auto-seeds demo users, 10 security hardware products, and sample orders
+│   │   │   └── worker.py           # Background stream detection worker (`python -m app.worker`)
+│   │   ├── tests/                  # 26 pytest modules covering unit, integration, runtime, concurrency, and viva showcase
+│   │   ├── Dockerfile              # Backend container image (copies app/ and shared domain packages)
 │   │   └── pyproject.toml          # Backend package metadata
 │   └── ecommerce-frontend/         # Next.js 15 Command Center UI (local dev port 3003)
 │       ├── app/                    # App Router pages: / (Overview), /workflow (Visual Flow), /incidents (Live Incidents & Patches)
 │       ├── components/             # Header and dashboard widgets (KPIs, InteractiveWorkflowCanvas, TrafficSimulator, RemediationWorkbench, etc.)
-│       ├── lib/                    # API client (api.ts with offline fallback mock data) and TypeScript contracts (types.ts)
+│       ├── lib/                    # Live FastAPI client (api.ts with offline demo fallback) and TypeScript contracts (types.ts)
 │       ├── Dockerfile              # Frontend container image
 │       └── package.json            # Next.js scripts & frontend dependencies
 ├── docs/                           # System architecture (ARCHITECTURE.md) and academic guide (VIVA_DEFENSE_GUIDE.md)
@@ -212,7 +213,7 @@ Key environment variables (defined in [`.env.example`](.env.example) and [`apps/
 | `DATABASE_URL`, `USE_SQLITE_FALLBACK`, `SQLITE_FALLBACK_URL` | Primary PostgreSQL async URI + local SQLite fallback | `USE_SQLITE_FALLBACK=true` |
 | `REDIS_HOST`, `REDIS_PORT`, `REDIS_PASSWORD`, `REDIS_USE_FAKEREDIS_FALLBACK` | Redis fast-state & stream config + in-memory fallback | `REDIS_USE_FAKEREDIS_FALLBACK=true` |
 | `RISK_THRESHOLD_MONITOR`, `RISK_THRESHOLD_THROTTLE`, `RISK_THRESHOLD_CONTAIN` | Session risk escalation thresholds | `30`, `50`, `85` (policy tiers up to `90`) |
-| `LLM_PROVIDER`, `GEMINI_API_KEY`, `LLM_MODEL` | Optional LLM reasoning provider settings | `gemini`, `gemini-1.5-pro` |
+| `LLM_PROVIDER`, `GEMINI_API_KEY`, `LLM_MODEL` | Optional Intelligence Plane Gemini RCA enrichment settings | `gemini`, `gemini-1.5-pro` |
 | `VULNERABILITY_MODE`, `ENABLE_VULNERABILITY_*` | Controlled test switches (`SQLI`, `BOLA`, `BUSINESS_FLOW`, `RESOURCE_CONSUMPTION`) | `true` (for research demos) |
 | `NEXT_PUBLIC_API_URL` | Frontend-to-backend base URL (used in `apps/ecommerce-frontend`) | `http://localhost:8000` |
 
@@ -263,13 +264,13 @@ uv run python -m experiments.cli --all
 
 ### 5. Docker Compose (Optional)
 
-A [`docker-compose.yml`](docker-compose.yml) file is included for PostgreSQL 16, Redis 7, the FastAPI backend (`8000`), and the Next.js frontend (`3000`). Note that `docker-compose.yml` sets `REDIS_USE_FAKEREDIS_FALLBACK=false` and expects `SECRET_KEY` and `JWT_SECRET` in your environment:
+A [`docker-compose.yml`](docker-compose.yml) file is included for PostgreSQL 16, Redis 7, the FastAPI backend (`8000`), the background `runtime-worker` (`python -m app.worker`), and the Next.js frontend (`3000`). Note that `docker-compose.yml` sets `REDIS_USE_FAKEREDIS_FALLBACK=false` and expects `SECRET_KEY` and `JWT_SECRET` in your environment:
 
 ```powershell
 docker compose up --build
 ```
 
-*(Note: `docker-compose.yml` also defines a `runtime-worker` service referencing `python -m app.worker`; in local non-Docker mode, runtime batch detection is invoked via `DetectionWorker` / `DetectionWorkerPool` or `POST /security/v1/detection/process-batch`.)*
+*(In local non-Docker mode, you can either run `uv run python -m app.worker` with `PYTHONPATH=.;apps/ecommerce-backend` or trigger batch detection via `POST /security/v1/detection/process-batch`.)*
 
 ---
 
@@ -300,7 +301,7 @@ docker compose up --build
 | `/security/v1/orchestrator` | AI Orchestrator | `POST /workflows/trigger`, `GET /workflows`, `GET /workflows/{workflow_id}`, `POST /workflows/{workflow_id}/approve`, `POST /workflows/{workflow_id}/rollback`, `POST /workflows/{workflow_id}/retry`, `GET /workflows/{workflow_id}/rca` |
 | `/security/v1/simulation` | Traffic Sim | `POST /benchmark`, `GET /metrics` |
 | `/security/v1/experiments` | Research Suite | `POST /run`, `GET /results`, `GET /results/{rq_id}/latex`, `GET /report` |
-| `/telemetry/v1` | Telemetry Stream | `GET /stats`, `GET /events/recent` |
+| `/telemetry/v1` | Telemetry Stream | `GET /stats`, `GET /summary`, `GET /events/recent` |
 
 ---
 

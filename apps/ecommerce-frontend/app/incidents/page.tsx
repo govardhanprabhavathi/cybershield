@@ -94,6 +94,11 @@ export default function IncidentsPage() {
     setTimeout(() => setNotification(null), 3000);
   };
 
+  const criticalCount = incidents.filter((inc) => inc.severity === "CRITICAL").length;
+  const highCount = incidents.filter((inc) => inc.severity === "HIGH").length;
+  const mediumCount = incidents.filter((inc) => inc.severity === "MEDIUM").length;
+  const patchesReadyCount = proposals.filter((p) => p.status !== "APPLIED").length;
+
   const filteredIncidents = incidents.filter((inc) => {
     if (selectedFilter === "ALL") return true;
     if (selectedFilter === "CRITICAL") return inc.severity === "CRITICAL";
@@ -169,25 +174,25 @@ export default function IncidentsPage() {
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-3 border-t border-[#E0DACF]">
           <div className="p-3 rounded-2xl bg-[#FAF8F5] border border-[#E0DACF]">
             <span className="text-[10px] font-bold uppercase tracking-wider text-[#777777] block">Critical Flaws</span>
-            <span className="text-xl font-bold text-black font-mono">2</span>
+            <span className="text-xl font-bold text-black font-mono">{criticalCount}</span>
             <span className="text-[10px] text-rose-600 block mt-0.5">RLS &amp; Admin Gating</span>
           </div>
 
           <div className="p-3 rounded-2xl bg-[#FAF8F5] border border-[#E0DACF]">
             <span className="text-[10px] font-bold uppercase tracking-wider text-[#777777] block">High Risk Flaws</span>
-            <span className="text-xl font-bold text-black font-mono">1</span>
+            <span className="text-xl font-bold text-black font-mono">{highCount}</span>
             <span className="text-[10px] text-amber-600 block mt-0.5">Client Cart Price Manipulation</span>
           </div>
 
           <div className="p-3 rounded-2xl bg-[#FAF8F5] border border-[#E0DACF]">
             <span className="text-[10px] font-bold uppercase tracking-wider text-[#777777] block">Medium Risk</span>
-            <span className="text-xl font-bold text-black font-mono">1</span>
+            <span className="text-xl font-bold text-black font-mono">{mediumCount}</span>
             <span className="text-[10px] text-[#444444] block mt-0.5">Missing CSP &amp; X-Frame</span>
           </div>
 
           <div className="p-3 rounded-2xl bg-[#FAF8F5] border border-[#E0DACF]">
             <span className="text-[10px] font-bold uppercase tracking-wider text-[#777777] block">Auto-Patches Ready</span>
-            <span className="text-xl font-bold text-black font-mono">3</span>
+            <span className="text-xl font-bold text-black font-mono">{patchesReadyCount}</span>
             <span className="text-[10px] text-emerald-600 block mt-0.5">SQL, Headers &amp; JS Diffs</span>
           </div>
         </div>

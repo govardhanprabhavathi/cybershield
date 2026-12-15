@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   Wrench,
   CheckCircle,
@@ -27,9 +27,20 @@ export default function RemediationWorkbench({
   onApplyPatch,
   onRollbackPatch,
 }: RemediationWorkbenchProps) {
-  const [selectedProposal, setSelectedProposal] = useState<RemediationProposal>(proposals[0] || null);
+  const [selectedProposal, setSelectedProposal] = useState<RemediationProposal | null>(proposals[0] || null);
   const [actionInProgress, setActionInProgress] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (proposals.length === 0) {
+      setSelectedProposal(null);
+      return;
+    }
+    setSelectedProposal((prev) => {
+      if (!prev) return proposals[0];
+      return proposals.find((p) => p.proposal_id === prev.proposal_id) || proposals[0];
+    });
+  }, [proposals]);
 
   if (!selectedProposal) {
     return <div className="p-8 text-center text-zinc-500">No remediation proposals available.</div>;

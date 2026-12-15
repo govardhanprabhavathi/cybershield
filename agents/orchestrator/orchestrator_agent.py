@@ -282,7 +282,7 @@ class MasterOrchestratorAgent:
             # 7. State: VERIFYING_RUNTIME -> RESOLVED
             if workflow.state == WorkflowState.VERIFYING_RUNTIME.value:
                 t0 = time.perf_counter()
-                rca = RootCauseAnalyzer.generate_rca(
+                rca = await RootCauseAnalyzer.generate_rca_with_llm(
                     cwe_id=workflow.cwe_id,
                     normalized_route=workflow.normalized_route,
                     vulnerable_file="apps/ecommerce-backend/app/services/product_service.py",

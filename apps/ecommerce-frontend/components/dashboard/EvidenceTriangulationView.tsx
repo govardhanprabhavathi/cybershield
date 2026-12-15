@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   Layers,
   FileCode,
@@ -21,7 +21,18 @@ interface EvidenceTriangulationViewProps {
 }
 
 export default function EvidenceTriangulationView({ dossiers }: EvidenceTriangulationViewProps) {
-  const [selectedDossier, setSelectedDossier] = useState<TriangulatedDossier>(dossiers[0] || null);
+  const [selectedDossier, setSelectedDossier] = useState<TriangulatedDossier | null>(dossiers[0] || null);
+
+  useEffect(() => {
+    if (dossiers.length === 0) {
+      setSelectedDossier(null);
+      return;
+    }
+    setSelectedDossier((prev) => {
+      if (!prev) return dossiers[0];
+      return dossiers.find((d) => d.dossier_id === prev.dossier_id) || dossiers[0];
+    });
+  }, [dossiers]);
 
   if (!selectedDossier) {
     return <div className="p-8 text-center text-zinc-500">No triangulated dossiers available.</div>;

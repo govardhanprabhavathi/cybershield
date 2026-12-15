@@ -3,6 +3,7 @@ from __future__ import annotations
 import logging
 from typing import Any, ClassVar
 
+from security.orchestrator.llm_reasoner import GeminiSecurityReasoner
 from security.schemas.orchestrator import IncidentRCA
 
 logger = logging.getLogger(__name__)
@@ -98,3 +99,38 @@ class RootCauseAnalyzer:
             technical_details="\n".join(details),
             preventive_recommendations=meta["preventive"],
         )
+
+    @classmethod
+    async def generate_rca_with_llm(
+        cls,
+        cwe_id: str,
+        normalized_route: str,
+        attack_payload: str | None = None,
+        vulnerable_file: str | None = None,
+        vulnerable_line: int | None = None,
+        extra_details: dict[str, Any] | None = None,
+    ) -> IncidentRCA:
+        """Generate deterministic IncidentRCA and optionally enrich it via Gemini in the Intelligence Plane."""
+        rca = cls.generate_rca(
+            cwe_id=cwe_id,
+            normalized_route=normalized_route,
+            attack_payload=attack_payload,
+            vulnerable_file=vulnerable_file,
+            vulnerable_line=vulnerable_line,
+            extra_details=extra_details,
+        )
+        reasoner = GeminiSecurityReasoner()
+        enriched = await reasoner.enrich_rca(
+            cwe_id=cwe_id,
+            normalized_route=normalized_route,
+            baseline_summary=rca.root_cause_summary,
+            attack_payload=attack_payload,
+            vulnerable_file=vulnerable_file,
+        )
+        if enriched:
+            if isinstance(enriched.get("root_cause_summary"), str) and enriched["root_cause_summary"].strip():
+                rca.root_cause_summary = enriched["root_cause_summary"].strip()
+            recs = enriched.get("preventive_recommendations")
+            if isinstance(recs, list) and all(isinstance(item, str) for item in recs) and recs:
+                rca.preventive_recommendations = recs
+        return rca
